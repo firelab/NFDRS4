@@ -73,7 +73,18 @@ double LiveFuelMoisture::GetMoisture(bool SnowDay)
      }
 }
 
-
+//------------------------------------------------------------------------------
+/*! \brief Method to update the weather observations for a live fuel moisture content class instances
+    \param[in] TempF Air Temperature (F).
+    \param[in] MaxTempF 24-Hour Maximum Temperature (F).
+    \param[in] MinTempF 24-Hour Minimum Temperature (F).
+    \param[in] RH Measured Relative Humidity (%)
+    \param[in] MinRH 24-Hour Measured Relative Humidity (%)
+    \param[in] Jday Julian Day of Year (1-366) 
+    \param[in] RTPrcp Running total precipitation (inches) *Defined by the running total precip period 
+    \param[in] thisTime Observation Time as time_t
+    \return Updates daily GSI observations based on observed weather, maintains an m_LFIdaysAvg number of day vector of GSI for easy averaging
+ */
 void LiveFuelMoisture::Update(double TempF, double MaxTempF, double MinTempF, double RH, double MinRH, int Jday, double RTPrcp, time_t thisTime)
 {
 	double GSI;
@@ -585,3 +596,4 @@ bool LiveFuelMoisture::SetState(LFMCalcState state)
     m_RTPrcpMax = state.m_pcpMax;
 	return true;
 }
+

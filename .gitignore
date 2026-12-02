@@ -9,6 +9,12 @@
 *.user
 *.userosscache
 *.sln.docstates
+*.vcxproj*
+*.txt_*
+*.sln*
+*.generate.stamp
+*.stamp
+*.depend
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -407,3 +413,14 @@ CMakeSettings.json
 /CMakeFiles/3.29.5-msvc4/CompilerIdCXX/CMakeCXXCompilerId.cpp
 /CMakeFiles/*
 /CMakeFiles/3.29.5-msvc4/CMakeDetermineCompilerABI_C.bin
+/swig/.ipynb_checkpoints
+*.o
+*.state
+swig/test/_nfdrs4.so
+swig/Untitled-Copy1.ipynb
+*.pyd
+swig/nfdrs4.py
+/swig/test
+swig/nfdrs4_wrap.cxx
+swig/nfdrs4.py
+swig/nfdrs4_wrap.cxx

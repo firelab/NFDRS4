@@ -21,6 +21,13 @@
 #include "nfdrs4calcstate.h"
 #include "utctime.h"
 
+
+#define RADPERDAY 0.017214
+#define RADPERDEG 0.01745329
+#define MINDECL -0.4092797
+#define SECPERRAD 13750.9871
+#define DAYSOFF 10.25
+
 /*Fuel Model Definition*/
 class CFuelModelParams
 {
@@ -265,7 +272,7 @@ class NFDRS4
         void Set1000HourStickDensity(double stickDensity);
         void Set1000HourMaxLocalMoisture(double maxLocalMoisture);
         void Set1000HourDesorptionRate(double desorptionRate);
-
+ 		double CalcDayl(double lat,int yday);
         void SetStartKBDI(int sKBDI);
 		int GetStartKBDI();
 
@@ -312,6 +319,7 @@ class NFDRS4
 		double BI, ERC, SC, IC;
 		int PrevYear;
 		int KBDI, YKBDI, StartKBDI, KBDIThreshold;
+		
 		double CummPrecip, AvgPrecip;
         bool UseLoadTransfer, UseCuring;
         bool SnowCovered;
@@ -328,6 +336,38 @@ class NFDRS4
         std::deque<double> qHourlyTemp;
         std::deque<double> qHourlyRH;
 		std::unordered_map<char, CFuelModelParams> mapFuels;
+
+		float soil = 0;
+		float soildrawdown = 0;
+		float swe_curr = 0;
+		float tsnow = 10;
+		float et0 = 0;
+		float Int = 0;
+		float aet = 0;
+		float kbdi = 0;
+		float kbdi_et = 0;
+		float S = 0.5;
+		float sweKbdi_prev = 0;
+        float tsnowKbdi_prev = 0;
+		float soilKbdi_prev = 0;
+		float awc = 0;
+		float dem = 1000;
+		float LAI = 1;      // Leaf Area Index (LAI)
+    	float VCF= .5;      // Canopy cover
+		bool KBDI_ET_IsConf = false;
+		float calc_snw_fall(float prcp,float tavg,float SFTMP);
+		float calc_tsnow(float tsnowKbdi_prev,float TIMP,float tavg);
+		float calc_snw_melt_rate_rad2(float RADCOEF0,float RADCOEF1,float RADCOEF2,float rad);
+
+		float calc_snw_melt(float sm_rate,float tsnow,float tavg,float SMTMP);
+		double vpfun(double ta);
+		float intercept_fun(float prcp, float vcf, float lai, float S, float et0);
+		float et_fun_mod(float srad,float tmax,float tmin,float wind,float lat,float dem,float tdew,float tavg,int doy,float lai,float albedo);
+		int initKBDI_ET(float AWC,float DEM);
+		int kbdi_et_snow_fun(float tmin, float tmax, float rhmin, float wind, float prcp, float srad,  int doy );
+		int iCalcKBDI_ET (float tmin, float tmax, float rhmin, float wind, float prcp, float srad,  int doy );
+
+
 };
 
 

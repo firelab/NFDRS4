@@ -1053,6 +1053,93 @@ void DeadFuelMoisture::initializeStick( void )
 }
 
 //------------------------------------------------------------------------------
+/*! \brief Initializes a dead fuel moisture stick's model parameters.
+
+    \note Should be called after and set<parameter>().
+ */
+
+void DeadFuelMoisture::initializeStickAfterLoadState( void )
+{
+    // Should we randomize nodal moisture, saturation, and temperatures by some
+    // small, insignificant amount to introduce computational stability when
+    // propagating these parameters within the stick?
+    // If > 0, the value is used as a random generator seed.
+    // If < 0, the system clock is used to get the seed.
+    setRandomSeed( m_randseed );
+
+    // Internodal distance (cm)
+    m_dx = m_radius / (double ) ( m_nodes - 1 );
+    m_dx_2 = m_dx * 2.;
+
+    // Maximum possible stick moisture content (g/g)
+    m_wmax = ( 1. / m_density ) - ( 1. / 1.53 );
+
+    
+    // Derive nodal radial distances
+    m_x.resize(0);
+    for ( int i=0; i<m_nodes-1; i++ )
+    {
+        // Initialize radial distance from center of stick (cm)
+        m_x.push_back( m_radius - ( m_dx * i) );
+    }
+    m_x.push_back( 0.0 );
+
+    // Derive nodal volume fractions
+    m_v.resize(0);
+    double ro = m_radius;
+    double ri = ro - 0.5 * m_dx;
+    double a2 = m_radius * m_radius;
+    m_v.push_back( ( ro * ro - ri * ri ) / a2 );
+    double vwt = m_v[0];
+    for ( int i=1; i<m_nodes-1; i++ )
+    {
+        ro = ri;
+        ri = ro - m_dx;
+        m_v.push_back( ( ro * ro - ri * ri) / a2 );
+        vwt += m_v[i];
+    }
+    m_v.push_back( ri*ri / a2 );
+    vwt += m_v[m_nodes-1];
+
+    // Added by Stuart Brittain on 1/14/2007
+    // for performance improvement in update()
+	m_Twold.clear();
+	m_Ttold.clear();
+	m_Tsold.clear();
+	m_Tv.clear();
+	m_To.clear();
+	m_Tg.clear();
+	m_Twold.insert( m_Twold.begin(), m_nodes, 0.0 );
+    m_Ttold.insert( m_Ttold.begin(), m_nodes, 0.0 );
+    m_Tsold.insert( m_Tsold.begin(), m_nodes, 0.0 );
+    m_Tv.insert( m_Tv.begin(), m_nodes, 0.0 );
+    m_To.insert( m_To.begin(), m_nodes, 0.0 );
+    m_Tg.insert( m_Tg.begin(), m_nodes, 0.0 );
+
+    
+    //-------------------------------------------------------------------------
+    // Computation optimization parameters
+    //-------------------------------------------------------------------------
+
+    // m_hwf == hw and aml computation factor used in update()
+    m_hwf = 0.622 * m_hc * pow(( Pr / Sc), 0.667 );
+
+    // m_amlf == aml optimization factor
+    m_amlf = m_hwf / ( 0.24 * m_density * m_radius );
+
+    // m_capf = cap optimization factor. */
+    double rcav = 0.5 * Aw * Wl;
+    m_capf = 3600. * Pi * St * rcav * rcav
+           / ( 16. * m_radius * m_radius * m_length * m_density );
+
+    // m_vf == optimization factor used in update()
+    // WAS: m_vf = St / (Aw * Wl * Scr);
+    // WAS: m_vf = St / (Wl * Scr);
+    m_vf = St / ( m_density * Wl * Scr );
+    return;
+}
+
+//------------------------------------------------------------------------------
 /*! \brief Access to the stick's current maximum local moisture content.
 
     \return Stick's current maximum local moisture content (g/g).

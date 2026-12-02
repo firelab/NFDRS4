@@ -17,6 +17,7 @@
 #include "nfdrs4.h"
 #include <time.h>
 
+using namespace std;
 
 CFuelModelParams::CFuelModelParams()
 {
@@ -301,7 +302,7 @@ void NFDRS4::Init(double inLat, char iFuelModel, int inSlopeClass, double inAvgA
 	UseCuring = Cure;                                           // Use Curing? (bool)
 	YKBDI = KBDI = StartKBDI;// = 100;                                                // Starting KBDI
 	SlopeClass = inSlopeClass;
-
+    initKBDI_ET((inAvgAnnPrecip*25.4)/12,1000);
     MCHERB = HerbFM.GetMinLFMVal();// 30.0;
     MCWOOD = WoodyFM.GetMinLFMVal();// 60.0;
 
@@ -520,6 +521,7 @@ void NFDRS4::Update(int Year, int Month, int Day, int Hour, int Julian, double T
         MCWOOD = WoodyFM.GetMoisture(nConsectiveSnowDays >= SNOWDAYS_TRIGGER ? true : false);
         // Calculate the daily KBDI that is used for the drought fuel loading
         KBDI = iCalcKBDI(pcp24, (int) MaxTemp, CummPrecip, YKBDI, AvgPrecip);
+        kbdi_et = iCalcKBDI_ET(MinTemp,MaxTemp,MinRH,WS,pcp24,SolarRad,Julian);
 		YKBDI = KBDI;
 
 
@@ -699,6 +701,7 @@ void NFDRS4::Update(int Year, int Month, int Day, int Hour, double Temp, double 
         MCWOOD = WoodyFM.GetMoisture(nConsectiveSnowDays >= SNOWDAYS_TRIGGER ? true : false);
         // Calculate the daily KBDI that is used for the drought fuel loading
         KBDI = iCalcKBDI(pcp24, (int)MaxTemp, CummPrecip, YKBDI, AvgPrecip);
+        kbdi_et = iCalcKBDI_ET(MinTemp,MaxTemp,MinRH,WS,pcp24,SolarRad,Julian);
         YKBDI = KBDI;
 
         lastDailyUpdateTime = thisUtcTime;
@@ -763,6 +766,7 @@ void NFDRS4::UpdateDaily(int Year, int Month, int Day, int Julian, double Temp, 
 		MCWOOD = WoodyFM.GetMoisture(nConsectiveSnowDays >= SNOWDAYS_TRIGGER ? true : false);
 		// Calculate the daily KBDI that is used for the drought fuel loading
 		KBDI = iCalcKBDI(pcp24, (int)MaxTemp, CummPrecip, YKBDI, AvgPrecip);
+        
 		YKBDI = KBDI;
 
 		iSetFuelMoistures(fMC1, fMC10, fMC100, fMC1000, MCWOOD, MCHERB, fuelTemp);
@@ -1318,6 +1322,237 @@ int NFDRS4::iCalcKBDI (double fPrecipAmt, int iMaxTemp,
      KBDI = KBDI + idq;
      }
     return (KBDI);
+}
+
+
+// Helper functions for KBDI-ET
+float NFDRS4::calc_snw_fall(float prcp,float tavg,float SFTMP)
+{
+    return (prcp * int(tavg < SFTMP));
+}
+float NFDRS4::calc_tsnow(float tsnowKbdi_prev,float TIMP,float tavg)
+{
+    return ((tsnowKbdi_prev*(1.0-TIMP)) + (tavg*TIMP));
+}
+float NFDRS4::calc_snw_melt_rate_rad2(float RADCOEF0,float RADCOEF1,float RADCOEF2,float rad)
+{
+    float t1 = RADCOEF0+RADCOEF1*rad;
+    float t2 = RADCOEF2;
+    return (max(t1,t2));
+}
+float NFDRS4::calc_snw_melt(float sm_rate,float tsnow,float tavg,float SMTMP)
+{
+    return (max(int(tsnow > SMTMP)* sm_rate *(((tsnow + tavg)/2) - SMTMP),float(0)));
+}
+double NFDRS4::vpfun(double ta)
+{
+    double num = 6.116441;
+    double denom = 7.591386*ta/(ta+240.7263);
+    float vp = pow(num,denom);
+    return vp;
+}
+   
+   
+//##################################################################################
+//# canopy interception function adapted from Gash (1995) and Cui and Jia (2014)
+//##################################################################################
+float NFDRS4::intercept_fun(float prcp, float vcf, float lai, float S, float et0){ // given vcf, lai, precip and species spec. storage){
+    float Sveg = S*(lai+.01);
+    float Pg =  Sveg/(vcf/100 +.01);  // saturation canopy storage value. Anything greater than Pg starts to pass through.
+    float I = 0;
+    if (prcp < Pg){ I = (vcf / 100) * prcp;} 
+    else { I = vcf/100*Pg + (vcf/100*et0/prcp)*(prcp-Pg); }
+    return (I);
+}
+
+float NFDRS4::et_fun_mod(float srad,float tmax,float tmin,float wind,float lat,float dem,float tdew,float tavg,int doy,float lai,float albedo=0.23)
+{
+    double pi = 3.1415926536;
+    float windht = 10;   // Height above ground for wind measurements (m)
+    float G = 0; //0.14*(tavg-(tmean_prev)/2) # fixed from previous version
+    wind = wind*(4.87/log(67*windht -5.42));  // FAO eq 47 p56  # Pretty sure this assumes winds are measured at 10m (WMJ)
+    double hw = 2;   // height of wind measurement
+    double hh = 2;          // height of humidity measurement
+    float sr = 100;        // stomatal resistance sec/m
+    float ks_min = .01;    // minimum value for temps below T1
+    float Tl = -10;        // minimum temp (sc goes to ks_min below this temp)
+    float T0 = 5;            // optimal temp
+    float Th = 100;          // maximum temp (sc goes to zero above this)
+    float thresh = 5;        // temperature threshold below which to apply Jarvis equation (ks=1 above this temp)
+    float b4 = (Th-T0)/(Th-Tl);
+    float b3 = 1/pow((T0-Tl)*(Th-T0),b4);
+    float ks = max(min(pow(b3*(tavg-Tl)*(Th-tavg),b4),float(1)),ks_min);
+    if(isnan(ks)){ ks = ks_min;}
+
+    if (tavg >= thresh){  ks = 1;}
+   
+    sr=sr/ks;
+    if (wind <= 0 ){     wind = 0.001;}
+    double ra=(log((hw-2./3.*0.12)/(0.123*0.12))*log((hh-2./3.*0.12)/(0.1*0.123*0.12)))/(pow(0.41,2)*(double) wind); // equal to 208/wind for hh=hw=2.
+    
+    if (lai < 1){ lai = 1;}
+   
+    float rs=100/(lai*.5);
+    float es_tmin = vpfun(tmin);
+    float es_tmax = vpfun(tmax);
+    float es = (es_tmin + es_tmax)/2;
+    float ea = vpfun(tdew);
+    float vpd = es-ea;
+    
+    float delta = (4098 * es)/pow((tavg + 237.3),2);
+    
+    float P = pow(101.3*((293-0.0065*dem)/293),5.26);  // Calculate the air pressure based on elevation
+    float mylambda=2.501-2.361e-3*tavg; // latent heat of vaporization    
+    float cp = 1.013*pow(10,-3); // specific heat of air
+    float gamma = cp*P/(0.622*mylambda); // was 0.00163*P/lambda
+    float pa = P/(1.01*(tavg+273)*0.287); // mean air density at constant pressure
+    float dayl = CalcDayl(lat,doy);
+   
+    srad = srad*(dayl/1e6); //.0036  // Pretty sure this means SRAD is assumed to be hourly and it convert MJ / hr (WMJ)
+    float GSC = 0.082;      // MJ m -2 min-1 (solar constant)
+    double phi = pi*lat/180;
+    
+    float dr = 1+0.033*cos(2*pi/365*doy);      
+    float delt = 0.409*sin(2*pi/365*doy-1.39);
+    float omegas = acos(-1*tan(phi)*tan(delta));
+    float Ra = 24*60/pi*GSC*dr*(omegas*sin(phi)*sin(delt) +cos(phi)*cos(delt)*sin(omegas));      // FAO daily extraterrestrial radiation
+    
+    float Rso = Ra*(0.75+2e-5*dem);     //For a cloudless day, Rs is roughly 75% of extraterrestrial radiation (Ra)
+    float radfract = srad/Rso;
+    if (radfract > 1){radfract = 1;}
+    float longw=4.903e-9*(pow((tmax+273.15),4)+pow((tmin+273.15),4))/2*(.34-.14*sqrt(ea))*(1.35*radfract-.35);
+    float netrad=srad*(1-albedo)-longw;
+    float et0a = .408*(((delta*(netrad-G))+(pa*cp*vpd/ra*3600*24))/(delta+gamma*(1+rs/ra)));
+    //cout << delta << " " << cp << " " << vpd << " " << " " << wind << " " <<  ra << endl;
+    et0a = max(et0a,float(0));
+    return(et0a);
+
+}
+
+int NFDRS4::kbdi_et_snow_fun(float tmin,float tmax,float tdew,float wind,float prcp,float srad, int doy) {
+
+    //float snowparms = [0,4,1.18,0.1,-2.098,0.0215,0.9774];
+    if (prcp < 0) { prcp = 0; }    
+       
+    float soil_to_kbdi_conversion = 800/awc;
+   
+    // Calculate average temperature
+    float tavg = (tmin+tmax)/2;
+   
+    // PET - The potential amount of moisture that could be evaporated, given energy inputs, and  assuming water is available
+    et0 = et_fun_mod(srad,tmax,tmin,wind,Lat,dem,tdew,tavg,doy, LAI);
+    
+    // calculate canopy interception
+    Int = intercept_fun(prcp, VCF, LAI, S, et0);         // calculate and return Interception (mm)
+   
+    // precip minus interception
+    prcp = max(prcp-Int,float(0));
+   // Helper functions for KBDI-ET
+    float SFTMP = 4;
+    float TIMP = 0.1;
+    float RADCOEF0 = -2.098;
+    float RADCOEF1 = 0.0215;
+    float RADCOEF2 = 0.9774;
+    float SMTMP = 1.18;
+    float snw_fall = calc_snw_fall(prcp,tavg,SFTMP);     
+    tsnow = calc_tsnow(tsnowKbdi_prev,TIMP,tavg);
+    float sm_rate = calc_snw_melt_rate_rad2(RADCOEF0,RADCOEF1,RADCOEF2,srad);
+    float snw_melt = min(calc_snw_melt(sm_rate, tsnow, tavg,SMTMP),sweKbdi_prev);
+    swe_curr = sweKbdi_prev + snw_fall - snw_melt;
+    //cout << sweKbdi_prev << " " << snw_fall << " " << snw_melt << endl;
+    float Input = prcp-snw_fall+snw_melt;
+       
+    // aet ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    float deltasoil = Input-et0;  // positive=excess H2O, negative=H2O deficit
+
+    // Soil drawdown
+    soildrawdown = int(deltasoil<0)*soilKbdi_prev*(1-exp(-(et0-Input)/awc));
+    if (soildrawdown > 1e3 || soildrawdown < 0) { soildrawdown = 0;}
+    
+    // Actual ET
+    aet = int(deltasoil>=0)*et0 + int(deltasoil<0)*min(Input+soildrawdown,et0);
+    if(aet > 1e3 || aet < 0){ aet = 0;}
+    
+    // Soil moisture
+    soil = int(deltasoil>=0)*min(soilKbdi_prev+deltasoil,awc) + int(deltasoil<0)*(soilKbdi_prev-soildrawdown);
+    if(soil > 1e3 || soil < 0){ soil = 0;}
+
+    sweKbdi_prev = swe_curr;
+    tsnowKbdi_prev = tsnow;
+    soilKbdi_prev = soil;
+    
+    kbdi = 800-min(soil+swe_curr,awc)*soil_to_kbdi_conversion;
+    
+    return(EXIT_SUCCESS);
+
+}
+ 
+   
+int NFDRS4::initKBDI_ET(float AWC,float DEM){
+    awc = AWC;
+    soil = awc;
+    dem = DEM;
+    //Lat = LAT;  // Note: Should be able to use Lat member variable from NFDRS4 class. It is already required. 
+    sweKbdi_prev = 0;
+    tsnowKbdi_prev = 0;
+    soilKbdi_prev = awc;
+    tsnow = 10;
+    kbdi = 0;
+    S = 0.5;
+	LAI = 1;      // Leaf Area Index (LAI)
+    VCF= .5;      // Canopy cover
+    KBDI_ET_IsConf = true;
+    return EXIT_SUCCESS;
+}   
+
+int NFDRS4::iCalcKBDI_ET (float tmin, float tmax, float rhmin, float wind, float prcp, float srad,  int doy  )
+{
+
+    //##############################################################################
+    //# hard coded variables; lai and canopy fraction can be inputs from satellite
+    //##############################################################################
+    tmax = (tmax - 32) * 5/9;  // Convert F to C
+    tmin = (tmin - 32) * 5/9;  // Convert F to C
+    float tdew = -398.36 - 7428.6 / (-15.674 + log(rhmin / 100.0 * exp(-7482.6/(((tmax * 9/5) + 32) + 398.36) + 15.675)));
+    tdew = (tdew - 32) * 5/9;
+
+    wind = wind * 0.44704; // Convert MPH to M/S
+    prcp = prcp * 25.4;  // Convert inches to mm
+    
+    kbdi_et_snow_fun(tmin, tmax,tdew, wind, prcp, srad, doy);
+
+    kbdi_et = kbdi;     //
+            
+    return kbdi_et;
+}
+
+double  NFDRS4::CalcDayl(double lat,int yday)
+{
+    /* Daylength function from MT-CLIM */
+    double coslat,sinlat; //,dt,dh,h;
+    double decl,cosdecl,sindecl,cosegeom,sinegeom,coshss,hss;
+
+    /* check for (+/-) 90 degrees latitude, throws off daylength calc */
+    lat *= RADPERDEG;
+    if (lat > 1.5707) lat = 1.5707;
+    if (lat < -1.5707) lat = -1.5707;
+    coslat = cos(lat);
+    sinlat = sin(lat);
+
+    /* calculate cos and sin of declination */
+    decl = MINDECL * cos((yday + DAYSOFF) * RADPERDAY);
+    cosdecl = cos(decl);
+    sindecl = sin(decl);
+
+    /* calculate daylength as a function of lat and decl */
+    cosegeom = coslat * cosdecl;
+    sinegeom = sinlat * sindecl;
+    coshss = -(sinegeom) / cosegeom;
+    if (coshss < -1.0) coshss = -1.0;  /* 24-hr daylight */
+    if (coshss > 1.0) coshss = 1.0;    /* 0-hr daylight */
+    hss = acos(coshss);                /* hour angle at sunset (radians) */
+    /* daylength (seconds) */
+    return 2.0 * hss * SECPERRAD;
 }
 
 /* begin XferHerb	*********************************************************

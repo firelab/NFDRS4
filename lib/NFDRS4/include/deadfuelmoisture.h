@@ -465,6 +465,7 @@ public:
 
     // For those who want to experiment with the model parameters...
     void initializeStick( void ) ;
+    void initializeStickAfterLoadState( void );
     void setAdsorptionRate( double adsorptionRate ) ;
     void setAllowRainstorm( bool allow=true ) ;
     void setAllowRainfall2( bool allow=true ) ;
