@@ -54,6 +54,6 @@ public:
 
 	//radius added 10/16/2026
 	FP_STORAGE_TYPE  m_radius;   //!< Stick radius (cm).
-
+	//need to add steps, adsorption rate, stick density, max local moisture, desorption rate
 };
 

@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.13)
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+project(TestNFDRS4)
+
+IF(MSVC)
+	add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+ENDIF(MSVC)
+
+add_executable(${PROJECT_NAME} src/TestNFDRS4.cpp )
+
+target_link_libraries (${PROJECT_NAME} PUBLIC NFDRS4 fw21)

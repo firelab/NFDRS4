@@ -201,7 +201,7 @@ class NFDRS4
 		/// @param isReinit = false (Reinitialize flag (boolean): Set to true if Init is being called mid-calculation (Not normally used)
 		/// /// @return None
 		/// 
-		void Init(double Lat, char FuelModel, int SlopeClass, double AvgAnnPrecip, bool LT, bool Cure, bool isAnnual, int kbdiThreshold, int RegObsHour = 13, bool isReinit = false);
+		void Init(double Lat, char FuelModel, int SlopeClass, double AvgAnnPrecip, bool LT = true, bool Cure = true, bool isAnnual = false, int kbdiThreshold = 100, int RegObsHour = 13, bool isReinit = false);
  	   void Update(int Year, int Month, int Day, int Hour, int Julian, double Temp, double MinTemp, double MaxTemp, double RH, double MinRH, double PPTAmt, double pcp24, double SolarRad, double WS, bool SnowDay, int RegObsHr);
 
 	   /// @brief NFDRS4 class hourly update function

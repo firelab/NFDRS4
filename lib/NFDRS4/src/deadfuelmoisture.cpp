@@ -992,16 +992,16 @@ void DeadFuelMoisture::initializeStick( void )
     double ri = ro - 0.5 * m_dx;
     double a2 = m_radius * m_radius;
     m_v.push_back( ( ro * ro - ri * ri ) / a2 );
-    double vwt = m_v[0];
+    //double vwt = m_v[0];
     for ( int i=1; i<m_nodes-1; i++ )
     {
         ro = ri;
         ri = ro - m_dx;
         m_v.push_back( ( ro * ro - ri * ri) / a2 );
-        vwt += m_v[i];
+        //vwt += m_v[i];
     }
     m_v.push_back( ri*ri / a2 );
-    vwt += m_v[m_nodes-1];
+    //vwt += m_v[m_nodes-1];
 
     // Added by Stuart Brittain on 1/14/2007
     // for performance improvement in update()
@@ -2338,6 +2338,34 @@ void DeadFuelMoisture::zero( void )
     m_state     = DFM_State_None;
     m_randseed  = 0;
     return;
+}
+
+//------------------------------------------------------------------------------
+/*! \brief Reset environment and internal variables after a weather update large time gap.
+ */
+void DeadFuelMoisture::resetEnvironment()
+{
+    initializeEnvironment(20.,        // Ambient air temperature (oC)
+        0.20,       // Ambient air relative humidity (g/g)
+        0.0,        // Solar radiation (W/m2)
+        0.0,        // Cumulative rainfall (cm)
+        20.0,       // Initial stick temperature (oC)
+        0.20,       // Initial stick surface humidity (g/g)
+        0.5 * maximumLocalMoisture()   // Initial stick moisture content
+    );
+    /*m_Twold.clear();
+    m_Ttold.clear();
+    m_Tsold.clear();
+    m_Tv.clear();
+    m_To.clear();
+    m_Tg.clear();
+    m_Twold.insert(m_Twold.begin(), m_nodes, 0.0);
+    m_Ttold.insert(m_Ttold.begin(), m_nodes, 0.0);
+    m_Tsold.insert(m_Tsold.begin(), m_nodes, 0.0);
+    m_Tv.insert(m_Tv.begin(), m_nodes, 0.0);
+    m_To.insert(m_To.begin(), m_nodes, 0.0);
+    m_Tg.insert(m_Tg.begin(), m_nodes, 0.0);
+    */
 }
 
 //------------------------------------------------------------------------------

@@ -432,7 +432,8 @@ public:
         bool prcpAsAmnt = false
     ) ;
     void zero( void ) ;
-
+    //added 12/8/2026 SB, to handle NFDRS4 reInit
+    void resetEnvironment();
     // Methods to access update() results
     double elapsedTime( void ) const ;
     bool   initialized( void ) const ;

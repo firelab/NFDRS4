@@ -227,8 +227,8 @@ int main(int argc, char* argv[])
 			//output to open csv files
 			if (allOut)
 			{
-				fprintf(allOut, "%s,%s,%.1f,%.1f,%.3f,%.1f,%d,%.1f,%d,%.1f,%d,%.10f,"
-					"%.10f,%.10f,%.10f,%.10f,%.10f,%.10f,%.2f,%.2f,%.2f,%.2f,%.10f,%d\n",
+				fprintf(allOut, "%s,%s,%.1lf,%.1lf,%.3lf,%.1lf,%d,%.1lf,%d,%.1lf,%d,%.3lf,"
+					"%.3lf,%.3lf,%.3lf,%.3lf,%.3lf,%.3lf,%.2lf,%.2lf,%.2lf,%.2f,%.3lf,%d\n",
 					fw21Rec.GetStation().c_str(),
 					FW21data.DateToOriginal(fw21Rec.GetDateTime(), fw21Rec.GetTimeZoneOffset()).c_str(),
 					fw21Rec.GetTemp(), fw21Rec.GetRH(), fw21Rec.GetPrecip(), fw21Rec.GetWindSpeed(), fw21Rec.GetWindAzimuth(), fw21Rec.GetSolarRadiation(),
@@ -245,7 +245,7 @@ int main(int argc, char* argv[])
 			}
 			if (moistOut)
 			{
-				fprintf(moistOut, "%s,%s,%.10f,%.10f,%.10f,%.10f,%.10f,%.10f,%.10f\n",
+				fprintf(moistOut, "%s,%s,%.10f,%.10f,%.10f,%.10f,%.10f,%.10f,%.6f\n",
 					fw21Rec.GetStation().c_str(),
 					FW21data.DateToOriginal(fw21Rec.GetDateTime(), fw21Rec.GetTimeZoneOffset()).c_str(),
 					fw21Calc.MC1, fw21Calc.MC10, fw21Calc.MC100, fw21Calc.MC1000, fw21Calc.MCHERB, fw21Calc.MCWOOD, fw21Calc.GetFuelTemperature());

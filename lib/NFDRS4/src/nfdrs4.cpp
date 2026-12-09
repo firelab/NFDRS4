@@ -12,7 +12,7 @@
 #include <sstream>
 #include <stdlib.h>
 #include <math.h>
-#include <float.h>
+//#include <float.h>
 #include <algorithm>
 #include "nfdrs4.h"
 #include <time.h>
@@ -284,20 +284,33 @@ void NFDRS4::Init(double inLat, char iFuelModel, int inSlopeClass, double inAvgA
 	CummPrecip = 0.0;                                           // Place to store cummulative precip
 	KBDIThreshold = kbdiThreshold;	
     if (!isReinit)// Initialize the live fuel moisture models
-    {
-        HerbFM.Initialize(Lat, true, isAnnual);                           // Live Herb FM model init
-        WoodyFM.Initialize(Lat, false, false);                        // Live Woody FM model init
-        HerbFM.SetLFMParameters(HerbFM.GetMaxGSI(), HerbFM.GetGreenupThreshold(), HerbFM.GetMinLFMVal(), HerbFM.GetMaxLFMVal());
-        WoodyFM.SetLFMParameters(WoodyFM.GetMaxGSI(), WoodyFM.GetGreenupThreshold(), WoodyFM.GetMinLFMVal(), WoodyFM.GetMaxLFMVal());
+	{
+		HerbFM.Initialize(Lat, true, isAnnual);                           // Live Herb FM model init
+		WoodyFM.Initialize(Lat, false, false);                        // Live Woody FM model init
+		HerbFM.SetLFMParameters(HerbFM.GetMaxGSI(), HerbFM.GetGreenupThreshold(), HerbFM.GetMinLFMVal(), HerbFM.GetMaxLFMVal());
+		WoodyFM.SetLFMParameters(WoodyFM.GetMaxGSI(), WoodyFM.GetGreenupThreshold(), WoodyFM.GetMinLFMVal(), WoodyFM.GetMaxLFMVal());
+		// Initialize the dead fuel moisture models
+		OneHourFM.initDeadFuelMoisture1();
+		SetOneHourParams(0.2, 0.462252733, 0.35, 0.4, 0.06, 11);//add numsteps
+		OneHourFM.setMoistureSteps(30);
+		TenHourFM.initDeadFuelMoisture10();
+		SetTenHourParams(0.64, 0.079548303, 0.35, 0.4, 0.06, 11);
+		TenHourFM.setMoistureSteps(20);
+		HundredHourFM.initDeadFuelMoisture100();
+		SetHundredHourParams(2.0, 0.06, 0.35, 0.4, 0.06, 11);
+		HundredHourFM.setMoistureSteps(20);
+		ThousandHourFM.initDeadFuelMoisture1000();
+		SetThousandHourParams(3.81, 0.06, 0.35, 0.4, 0.06, 11);
+		ThousandHourFM.setMoistureSteps(11);
+	}
+    else
+    {//reset deadfuelmoistures
+        OneHourFM.resetEnvironment();
+        TenHourFM.resetEnvironment();
+        HundredHourFM.resetEnvironment();
+        ThousandHourFM.resetEnvironment();
     }
-	// Initialize the dead fuel moisture models
-    OneHourFM.initDeadFuelMoisture1();
-    TenHourFM.initDeadFuelMoisture10();
-    HundredHourFM.initDeadFuelMoisture100();
-    ThousandHourFM.initDeadFuelMoisture1000();
-    
-    //iSetFuelModel(FuelModel);                                   // Set the Fuel model
-	UseLoadTransfer = LT;                                       // Use Load Transfer? (bool)
+    UseLoadTransfer = LT;                                       // Use Load Transfer? (bool)
 	UseCuring = Cure;                                           // Use Curing? (bool)
 	YKBDI = KBDI = StartKBDI;// = 100;                                                // Starting KBDI
 	SlopeClass = inSlopeClass;
