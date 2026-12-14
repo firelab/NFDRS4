@@ -35,13 +35,13 @@ bool fileExists(const char *fileName)
 int main(int argc, char* argv[])
 {
 	//routine for testing NFDRS
-	const char* nfdrsInitFileName = NULL;
-	const char* wxFileName = NULL;
-	const char* loadStateFileName = NULL;
-	const char* saveStateFileName = NULL;
-	const char* indexOutputsFileName = NULL;
-	const char* allOutputsFileName = NULL;
-	const char* fuelMoistureOutputsFileName = NULL;
+	std::string nfdrsInitFileName;
+	std::string wxFileName;
+	std::string loadStateFileName;
+	std::string saveStateFileName;
+	std::string indexOutputsFileName;
+	std::string allOutputsFileName;
+	std::string fuelMoistureOutputsFileName;
 	CNFDRSParams params;
 
 	int	exitStatus = 0;
@@ -58,16 +58,10 @@ int main(int argc, char* argv[])
 		exit(-1);
 	}
 	RunNFDRSConfiguration *cfg = new RunNFDRSConfiguration();
+#ifdef USE_CONFIG4CPP
 	try
 	{
 		cfg->parse(argv[1]);
-		nfdrsInitFileName = cfg->getInitFile();
-		wxFileName = cfg->getWxFile();
-		loadStateFileName = cfg->getLoadStateFile();
-		saveStateFileName = cfg->getSaveStateFile();
-		allOutputsFileName = cfg->getAllOutputsFile();
-		indexOutputsFileName = cfg->getIndexOutputFile();
-		fuelMoistureOutputsFileName = cfg->getFuelMoisturesOutputsFile();
 	}
 	catch(const RunNFDRSConfigurationException & ex)
 	{
@@ -75,23 +69,34 @@ int main(int argc, char* argv[])
 		delete cfg;
 		return -1;
 	}
+#endif
+#ifdef USE_RAPIDYAML
+	cfg->parseYAML(argv[1]);
+#endif
+	nfdrsInitFileName = cfg->getInitFile();
+	wxFileName = cfg->getWxFile();
+	loadStateFileName = cfg->getLoadStateFile();
+	saveStateFileName = cfg->getSaveStateFile();
+	allOutputsFileName = cfg->getAllOutputsFile();
+	indexOutputsFileName = cfg->getIndexOutputFile();
+	fuelMoistureOutputsFileName = cfg->getFuelMoisturesOutputsFile();
 
-	if (!fileExists(nfdrsInitFileName) && !fileExists(loadStateFileName))
+	if (!fileExists(nfdrsInitFileName.c_str()) && !fileExists(loadStateFileName.c_str()))
 	{
-		if(strlen(nfdrsInitFileName) == 0 && strlen(loadStateFileName) == 0)
+		if(strlen(nfdrsInitFileName.c_str()) == 0 && strlen(loadStateFileName.c_str()) == 0)
 			printf("Error, either an NFDRSInit file or a loadStateFile must be specified.\n");
 		else
 		{
-			if (strlen(nfdrsInitFileName) > 0)
-				printf("NFDRS Init file %s does not exist!\n", nfdrsInitFileName);
-			if (strlen(loadStateFileName) > 0)
-				printf("NFDRS State file %s does not exist!\n", loadStateFileName);
+			if (strlen(nfdrsInitFileName.c_str()) > 0)
+				printf("NFDRS Init file %s does not exist!\n", nfdrsInitFileName.c_str());
+			if (strlen(loadStateFileName.c_str()) > 0)
+				printf("NFDRS State file %s does not exist!\n", loadStateFileName.c_str());
 		}
 		delete cfg;
 		return -1;
 	}
 
-	if (strlen(wxFileName) == 0)
+	if (strlen(wxFileName.c_str()) == 0)
 	{
 		printf("A wxFile must be specified in the NFDRS4_cli Configuration file\n");
 		delete cfg;
@@ -101,11 +106,12 @@ int main(int argc, char* argv[])
 	//first, try to open and parse the NFDRSInit file
 
 	NFDRSConfiguration *nfdrsCfg = new NFDRSConfiguration();
-	if (fileExists(nfdrsInitFileName))
+	if (fileExists(nfdrsInitFileName.c_str()))
 	{
+#ifdef USE_CONFIG4CPP
 		try
 		{
-			nfdrsCfg->parse(nfdrsInitFileName);
+			nfdrsCfg->parse(nfdrsInitFileName.c_str());
 			params = nfdrsCfg->getNFDRSParams();
 		}
 		catch (NFDRSConfigurationException & ex)
@@ -115,25 +121,30 @@ int main(int argc, char* argv[])
 			delete cfg;
 			return -4;
 		}
+#endif
+#ifdef USE_RAPIDYAML
+		nfdrsCfg->parseYAML(nfdrsInitFileName.c_str());
+		params = nfdrsCfg->getNFDRSParams();
+#endif
 	}
 	//at this point we should have everything we need
 	NFDRS4 fw21Calc;
 	//use NFDRSParams to initialize NFDRS4 object
 	params.InitNFDRS(&fw21Calc);
 	//do we have a state file?
-	if (strlen(loadStateFileName) > 0)
+	if (strlen(loadStateFileName.c_str()) > 0)
 	{
 		NFDRS4State state;
-		state.LoadState(loadStateFileName);
+		state.LoadState(loadStateFileName.c_str());
 		fw21Calc.LoadState(state);
 	}
 	CFW21Data FW21data;
-	int status = FW21data.LoadFile(wxFileName, cfg->getStationID(), params.getTimeZoneOffsetHours(), cfg->getUseStoredOutputs() != 0 ? true : false);
+	int status = FW21data.LoadFile(wxFileName.c_str(), cfg->getStationID(), params.getTimeZoneOffsetHours(), cfg->getUseStoredOutputs() != 0 ? true : false);
 	if (status != 0)
 	{
-		printf("Error loading %s as FW21 file\n", wxFileName);
+		printf("Error loading %s as FW21 file\n", wxFileName.c_str());
 		if (cfg->getUseStoredOutputs() != 0)
-			printf("useStoredOutputs was not zero, is %s an 'allOutputsFile' from a previous NFDRS4_cli run?\n", wxFileName);
+			printf("useStoredOutputs was not zero, is %s an 'allOutputsFile' from a previous NFDRS4_cli run?\n", wxFileName.c_str());
 		delete nfdrsCfg;
 		delete cfg;
 		return -5;
@@ -141,12 +152,12 @@ int main(int argc, char* argv[])
 	//also need any output files for dumping data
 	FILE* allOut = NULL, * indexOut = NULL, * moistOut = NULL, * wxAllOut = NULL;// , * fw21Out = NULL;
 
-	if (allOutputsFileName && strlen(allOutputsFileName) > 0)
+	if (allOutputsFileName.length() > 0)
 	{
-		allOut = fopen(allOutputsFileName, "wt");
+		allOut = fopen(allOutputsFileName.c_str(), "wt");
 		if (!allOut)
 		{
-			printf("Error opening %s as output.\n", allOutputsFileName);
+			printf("Error opening %s as output.\n", allOutputsFileName.c_str());
 			delete nfdrsCfg;
 			delete cfg;
 			return -3;
@@ -160,13 +171,13 @@ int main(int argc, char* argv[])
 		}
 		fprintf(allOut, "\n");
 	}
-	if (indexOutputsFileName && strlen(indexOutputsFileName) > 0)
+	if (indexOutputsFileName.length() > 0)
 	{
-		indexOut = fopen(indexOutputsFileName, "wt");
+		indexOut = fopen(indexOutputsFileName.c_str(), "wt");
 		if (!indexOut)
 		{
 			
-			printf("Error opening %s as output.\n", indexOutputsFileName);
+			printf("Error opening %s as output.\n", indexOutputsFileName.c_str());
 			if (allOut)
 				fclose(allOut);
 			delete nfdrsCfg;
@@ -178,13 +189,13 @@ int main(int argc, char* argv[])
 			fprintf(indexOut, ",%s", CFW21Data::GetFieldName((CFW21Data::FW21FIELDS)f).c_str());
 		fprintf(indexOut, "\n");
 	}
-	if (fuelMoistureOutputsFileName && strlen(fuelMoistureOutputsFileName) > 0)
+	if (fuelMoistureOutputsFileName.length() > 0)
 	{
-		moistOut = fopen(fuelMoistureOutputsFileName, "wt");
+		moistOut = fopen(fuelMoistureOutputsFileName.c_str(), "wt");
 		if (!moistOut)
 		{
 
-			printf("Error opening %s as output.\n", fuelMoistureOutputsFileName);
+			printf("Error opening %s as output.\n", fuelMoistureOutputsFileName.c_str());
 			if (allOut)
 				fclose(allOut);
 			if (indexOut)
@@ -227,8 +238,8 @@ int main(int argc, char* argv[])
 			//output to open csv files
 			if (allOut)
 			{
-				fprintf(allOut, "%s,%s,%.1lf,%.1lf,%.3lf,%.1lf,%d,%.1lf,%d,%.1lf,%d,%.3lf,"
-					"%.3lf,%.3lf,%.3lf,%.3lf,%.3lf,%.3lf,%.2lf,%.2lf,%.2lf,%.2f,%.3lf,%d\n",
+				fprintf(allOut, "%s,%s,%.1lf,%.1lf,%.3lf,%.1lf,%d,%.1lf,%d,%.1lf,%d,%.10lf,"
+					"%.10lf,%.10lf,%.10lf,%.10lf,%.10lf,%.10lf,%.2lf,%.2lf,%.2lf,%.2lf,%.10lf,%d\n",
 					fw21Rec.GetStation().c_str(),
 					FW21data.DateToOriginal(fw21Rec.GetDateTime(), fw21Rec.GetTimeZoneOffset()).c_str(),
 					fw21Rec.GetTemp(), fw21Rec.GetRH(), fw21Rec.GetPrecip(), fw21Rec.GetWindSpeed(), fw21Rec.GetWindAzimuth(), fw21Rec.GetSolarRadiation(),
@@ -238,14 +249,14 @@ int main(int argc, char* argv[])
 			}
 			if (indexOut)
 			{
-				fprintf(indexOut, "%s,%s,%.2f,%.2f,%.2f,%.2f,%.10f,%d\n",
+				fprintf(indexOut, "%s,%s,%.2lf,%.2lf,%.2lf,%.2lf,%.10lf,%d\n",
 					fw21Rec.GetStation().c_str(),
 					FW21data.DateToOriginal(fw21Rec.GetDateTime(), fw21Rec.GetTimeZoneOffset()).c_str(),
 					fw21Calc.BI, fw21Calc.ERC, fw21Calc.SC, fw21Calc.IC, fw21Calc.m_GSI, fw21Calc.KBDI);
 			}
 			if (moistOut)
 			{
-				fprintf(moistOut, "%s,%s,%.10f,%.10f,%.10f,%.10f,%.10f,%.10f,%.6f\n",
+				fprintf(moistOut, "%s,%s,%.10lf,%.10lf,%.10lf,%.10lf,%.10lf,%.10lf,%.10lf\n",
 					fw21Rec.GetStation().c_str(),
 					FW21data.DateToOriginal(fw21Rec.GetDateTime(), fw21Rec.GetTimeZoneOffset()).c_str(),
 					fw21Calc.MC1, fw21Calc.MC10, fw21Calc.MC100, fw21Calc.MC1000, fw21Calc.MCHERB, fw21Calc.MCWOOD, fw21Calc.GetFuelTemperature());
@@ -255,11 +266,11 @@ int main(int argc, char* argv[])
 	time_t endTime = clock();
 	double total = endTime - startTime;
 	printf("Total seconds time for NFDRS: %.2f\n", total / (double) CLOCKS_PER_SEC);
-	if (saveStateFileName && strlen(saveStateFileName) > 0)
+	if (saveStateFileName.length() > 0)
 	{
 		bool success = fw21Calc.SaveState(saveStateFileName);
 		if (!success)
-			printf("Error saving %s as NFDRS State file\n", saveStateFileName);
+			printf("Error saving %s as NFDRS State file\n", saveStateFileName.c_str());
 	}
 	if (allOut)
 		fclose(allOut);

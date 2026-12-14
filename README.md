@@ -18,12 +18,19 @@ NFDRS4_cli produces live and dead fuel moistures as well as NFDRS indexes from F
 
 *CMAKE NFDRS4* - requires CMAKE version 3.8 or higher
 
+*utctime* - see http://paulgriffiths.github.io/utctime/documentation/index.html
+ UTCTime class is used for handling time in NFDRS4. Complete source is in the lib/utctime directory
+
+One of Config4cpp or rapidyaml for NFDR4_Cli configuration files:
+
+
 *Config4cpp* - see http://www.config4star.org/
  Config4cpp is used by NFDRS4 for defining configuration files for NFDRS4_cli and NFDRS4 initialization (station) parameters. 
  Complete source for config4cpp is included in the 'extern' directory, and must be built via makefiles to produce a static config4cpp library which is neccessary to build NFDRS4_cli executable.
 
-*utctime* - see http://paulgriffiths.github.io/utctime/documentation/index.html
- UTCTime class is used for handling time in NFDRS4. Complete source is in the lib/utctime directory
+ *rapidyaml* see https://github.com/biojppm/rapidyaml
+ rapidyaml is used by NFDRS4 for defining configuration files for NFDRS4_cli and NFDRS4 initialization (station) parameters.
+ rapidyaml allows for easy interpretation of input files and allows for reading parameters as type double whereas config4cpp is limited to type float.
 
 License - NFDRS4 is public domain software, still under development at this time.
 

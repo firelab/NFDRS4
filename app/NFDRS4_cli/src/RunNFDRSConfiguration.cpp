@@ -1,13 +1,16 @@
 #include "RunNFDRSConfiguration.h"
+#ifdef USE_CONFIG4CPP
 #include "config4cpp/Configuration.h"
 #include "config4cpp/SchemaValidator.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 
+#ifdef USE_CONFIG4CPP
 using CONFIG4CPP_NAMESPACE::Configuration;
 using CONFIG4CPP_NAMESPACE::ConfigurationException;
 using CONFIG4CPP_NAMESPACE::SchemaValidator;
-
+#endif
 //class RunNFDRSConfigurationException
 RunNFDRSConfigurationException::RunNFDRSConfigurationException(const char *str)
 {
@@ -38,12 +41,9 @@ const char *RunNFDRSConfigurationException::c_str() const
 RunNFDRSConfiguration::RunNFDRSConfiguration(bool wantDiagnostics/* = false*/)
 {
 	m_wantDiagnostics = wantDiagnostics;
+#ifdef USE_CONFIG4CPP
 	m_cfg = Configuration::create();
-}
-
-RunNFDRSConfiguration::~RunNFDRSConfiguration()
-{
-	((Configuration *)m_cfg)->destroy();
+#endif
 	m_stationID = "";
 	m_initFile = "";
 	m_wxFile = "";
@@ -56,6 +56,24 @@ RunNFDRSConfiguration::~RunNFDRSConfiguration()
 	m_bUseStoredOutputs = 0;
 }
 
+RunNFDRSConfiguration::~RunNFDRSConfiguration()
+{
+#ifdef USE_CONFIG4CPP
+	((Configuration *)m_cfg)->destroy();
+#endif
+	m_stationID = "";
+	m_initFile = "";
+	m_wxFile = "";
+	m_loadStateFile = "";
+	m_saveStateFile = "";
+	m_allOutputsFile = "";
+	m_indexOutputFile = "";
+	m_fuelMoisturesOutputsFile = "";
+	m_outputInterval = 0;//default to hourly
+	m_bUseStoredOutputs = 0;
+}
+
+#ifdef USE_CONFIG4CPP
 void RunNFDRSConfiguration::parse(
 	const char *	cfgInput,
 	const char *	cfgScope/* = ""*/)// throw (RunNFDRSConfigurationException)
@@ -96,4 +114,49 @@ void RunNFDRSConfiguration::parse(
 	}
 
 }
+#endif
 
+#ifdef USE_RAPIDYAML
+#include <string>
+#include <ryml.hpp>
+#include <ryml_std.hpp>
+#include <c4/yml/file.hpp>
+#include "yaml_util.h"
+#include <iostream>
+
+using namespace std;
+
+int RunNFDRSConfiguration::parseYAML(const char* configFile)
+{
+	std::string contents = ryml::file_get_contents<std::string>(configFile);
+	ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(contents)); // immutable (csubstr) overload
+	ryml::NodeRef node = tree["NFDRS4_cli_init"];
+	if (node.invalid())
+	{
+		cout << "Expected \"NFDRS4_cli_init\" header node, yaml file is not a valid NFDRS4_cli_init yaml file" << endl;
+		return -1;
+	}
+
+	string initFile = GetNodeAsString(node, "NFDRS4InitFile");
+	string wxFile = GetNodeAsString(node, "wxFile");
+	string loadFromStateFile = GetNodeAsString(node, "loadFromStateFile");
+	string saveToStateFile = GetNodeAsString(node, "saveToStateFile");
+	string allOutputsFile = GetNodeAsString(node, "allOutputsFile");
+	string indexOutputsFile = GetNodeAsString(node, "indexOutputFile");
+	string fuelMoisturesOutputFile = GetNodeAsString(node, "fuelMoisturesOutputFile");
+	int outputInterval = GetNodeAsInt(node, "outputInterval");
+	int useStoredOutputs = GetNodeAsInt(node, "useStoredOutputs");
+	string stnID = GetNodeAsString(node, "stationID");
+	m_stationID = stnID.c_str();
+	m_initFile = initFile.c_str();
+	m_wxFile = wxFile.c_str();
+	m_loadStateFile = loadFromStateFile.c_str();
+	m_saveStateFile = saveToStateFile.c_str();
+	m_allOutputsFile = allOutputsFile.c_str();
+	m_indexOutputFile = indexOutputsFile.c_str();
+	m_fuelMoisturesOutputsFile = fuelMoisturesOutputFile.c_str();
+	m_outputInterval = outputInterval;
+	m_bUseStoredOutputs = useStoredOutputs;
+	return 0;
+}
+#endif

@@ -2353,7 +2353,7 @@ void DeadFuelMoisture::resetEnvironment()
         0.20,       // Initial stick surface humidity (g/g)
         0.5 * maximumLocalMoisture()   // Initial stick moisture content
     );
-    /*m_Twold.clear();
+    m_Twold.clear();
     m_Ttold.clear();
     m_Tsold.clear();
     m_Tv.clear();
@@ -2365,7 +2365,7 @@ void DeadFuelMoisture::resetEnvironment()
     m_Tv.insert(m_Tv.begin(), m_nodes, 0.0);
     m_To.insert(m_To.begin(), m_nodes, 0.0);
     m_Tg.insert(m_Tg.begin(), m_nodes, 0.0);
-    */
+    
 }
 
 //------------------------------------------------------------------------------

@@ -1,0 +1,123 @@
+# NFDRS4 yaml initialization file
+# whitespace is important! Do not change or remove the indentation of any lines!
+# Note: tabs are not allowed as indentation, only spaces
+NFDRS4Init:
+  latitude: 46.7 # site latitude
+  fuelModel: C # site fuel model, one of V, W, X, Y, Z or C for a custom fuel model
+  slopeClass: 1 # standard NFDRS Slope Class (1 = 0.25%, 2 = 26-40%, 3 = 41 - 55%, 4 = 56 - 75%, 5 = 76%+)
+  avgAnnualPrecip: 13.4 # average annual precipitation (inches)
+  isAnnuals: 0 # annuals flag, 1 = herbs are annuals, 0 = perennial
+  kbdiThreshold: 100 # threshold KBDI value, minimum value to have KBDI modify NFDRS Index calculation
+  startKBDI: 100 # initial KBDI value on Init
+  MXD: 0 # flag to override moisture of extinction
+  obsHour: 13 # hour when daily observations are reported and GSI/Live fuel moistures updated
+  timeZoneOffset: -6 # timeZone offset from UTC, absolutely necessary if FW21 data is Zulu time
+  maxSC: 0 # for maxSC, any positive value other than zero (0) will override fuel model default maxSC
+
+  gsiDefaults: #values for calculating standalone GSI
+    gsiMax: 1
+    gisHerbGreenup: 0.5
+    gsiTminMin: -2
+    gsiTminMax: 5
+    gsiVpdMin: 900
+    gsiVpdMax: 4100
+    gsiDayLenMin: 36000
+    gsiDayLenMax: 39600
+    gsiUseVpdAvg: 0
+    gsiAveragingDays: 21
+    gsiNumPrecipDays: 30
+    gsiRTPrecipMin: 0.5
+    gsiRTPrecipMax: 1.5
+
+  herbLiveFuelMoisture: # herbaceous live fuel moisture settings
+    gsiMax: 1
+    gisHerbGreenup: 0.5
+    gsiTminMin: -2
+    gsiTminMax: 5
+    gsiVpdMin: 900
+    gsiVpdMax: 4100
+    gsiDayLenMin: 36000
+    gsiDayLenMax: 39600
+    gsiUseVpdAvg: 0
+    gsiAveragingDays: 21
+    gsiNumPrecipDays: 30
+    gsiRTPrecipMin: 0.5
+    gsiRTPrecipMax: 1.5
+    fuelMoistureMin: 30
+    fuelMoistureMax: 250
+
+  woodyLiveFuelMoisture: # woody live fuel moisture settings
+    gsiMax: 1
+    gisHerbGreenup: 0.5
+    gsiTminMin: -2
+    gsiTminMax: 5
+    gsiVpdMin: 900
+    gsiVpdMax: 4100
+    gsiDayLenMin: 36000
+    gsiDayLenMax: 39600
+    gsiUseVpdAvg: 0
+    gsiAveragingDays: 21
+    gsiNumPrecipDays: 30
+    gsiRTPrecipMin: 0.5
+    gsiRTPrecipMax: 1.5
+    fuelMoistureMin: 60
+    fuelMoistureMax: 200
+
+#dead fuel moistures initialization
+  oneHourDeadFuelMoisture:
+    radius: 0.2
+    adsorptionRate: 0.462252733
+    stickDensity: 0.4
+    maxLocalMoisture: 0.35
+    desorptionRate: 0.06
+    moistureSteps: 30
+    stickNodes: 11
+  tenHourDeadFuelMoisture:
+    radius: 0.64
+    adsorptionRate: 0.079548303
+    stickDensity: 0.4
+    maxLocalMoisture: 0.35
+    desorptionRate: 0.06
+    moistureSteps: 20
+    stickNodes: 11
+  hundredHourDeadFuelMoisture:
+    radius: 2
+    adsorptionRate: 0.06
+    stickDensity: 0.4
+    maxLocalMoisture: 0.35
+    desorptionRate: 0.06
+    moistureSteps: 20
+    stickNodes: 11
+  thousandHourDeadFuelMoisture:
+    radius: 3.81
+    adsorptionRate: 0.06
+    stickDensity: 0.4
+    maxLocalMoisture: 0.35
+    desorptionRate: 0.06
+    moistureSteps: 11
+    stickNodes: 11
+
+  #Custom fuel model settings
+  #Custom fuel model settings
+  customFuelModel:
+  #These are from NFDRS88 fuel model G
+    FuelModel: C
+    Description: "Custom fuel model"
+    SG1: 2000
+    SG10: 109
+    SG100: 30
+    SG1000: 8
+    SGWOOD: 1500
+    SGHERB: 2000
+    L1: 2.5
+    L10: 2.0
+    L100: 5.0
+    L1000: 12.0
+    LWOOD: 0.5
+    LHERB: 0.5
+    DEPTH: 1.0
+    MXD: 25
+    HD: 8000
+    SCM: 30
+    LDROUGHT: 0.0
+    WNDFC: 0.4

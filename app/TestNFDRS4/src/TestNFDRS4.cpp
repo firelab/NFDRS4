@@ -74,8 +74,8 @@ int main(int argc, char* argv[])
 			continue;
 		fw21Calc.Update(fw21Rec.GetYear(), fw21Rec.GetMonth(), fw21Rec.GetDay(), fw21Rec.GetHour(), fw21Rec.GetTemp(), fw21Rec.GetRH(), fw21Rec.GetPrecip(),
 			fw21Rec.GetSolarRadiation(), fw21Rec.GetWindSpeed(), fw21Rec.GetSnowFlag());
-		fprintf(allOut, "%s,%s,%.1lf,%.1lf,%.3lf,%.1lf,%d,%.1lf,%d,%.1lf,%d,%.3lf,"
-			"%.3lf,%.3lf,%.3lf,%.3lf,%.3lf,%.3lf,%.2lf,%.2lf,%.2lf,%.2lf,%.3lf,%d\n",
+		fprintf(allOut, "%s,%s,%.1lf,%.1lf,%.3lf,%.1lf,%d,%.1lf,%d,%.1lf,%d,%.10lf,"
+			"%.10lf,%.10lf,%.10lf,%.10lf,%.10lf,%.10lf,%.2lf,%.2lf,%.2lf,%.2lf,%.10lf,%d\n",
 			fw21Rec.GetStation().c_str(),
 			FW21data.DateToOriginal(fw21Rec.GetDateTime(), fw21Rec.GetTimeZoneOffset()).c_str(),
 			fw21Rec.GetTemp(), fw21Rec.GetRH(), fw21Rec.GetPrecip(), fw21Rec.GetWindSpeed(), fw21Rec.GetWindAzimuth(), fw21Rec.GetSolarRadiation(),

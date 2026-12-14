@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 class RunNFDRSConfigurationException
 {
@@ -25,21 +26,25 @@ public:
 	RunNFDRSConfiguration(bool wantDiagnostics = false);
 	~RunNFDRSConfiguration();
 
+#ifdef USE_CONFIG4CPP
 	void parse(
 		const char* cfgInput,
 		const char* cfgScope = "");// throw (RunNFDRSConfigurationException);
-
+#endif
+#ifdef USE_RAPIDYAML
+	int parseYAML(const char* configFile);
+#endif
 	//--------
 	// Acccessors for configuration variables.
 	//--------
-	const char* getStationID() { return m_stationID; }
-	const char* getInitFile() { return m_initFile; }
-	const char *	getWxFile() { return m_wxFile; }
-	const char *	getLoadStateFile() { return m_loadStateFile; }
-	const char *	getSaveStateFile() { return m_saveStateFile; }
-	const char *	getAllOutputsFile() { return m_allOutputsFile; }
-	const char *	getIndexOutputFile() { return m_indexOutputFile; }
-	const char *	getFuelMoisturesOutputsFile() { return m_fuelMoisturesOutputsFile; }
+	std::string getStationID() { return m_stationID; }
+	std::string getInitFile() { return m_initFile; }
+	std::string	getWxFile() { return m_wxFile; }
+	std::string	getLoadStateFile() { return m_loadStateFile; }
+	std::string	getSaveStateFile() { return m_saveStateFile; }
+	std::string	getAllOutputsFile() { return m_allOutputsFile; }
+	std::string	getIndexOutputFile() { return m_indexOutputFile; }
+	std::string	getFuelMoisturesOutputsFile() { return m_fuelMoisturesOutputsFile; }
 	int getOutputInterval() { return m_outputInterval; }
 	int getUseStoredOutputs() { return m_bUseStoredOutputs; }
 private:
@@ -47,14 +52,14 @@ private:
 	bool m_wantDiagnostics;
 
 	//instance variables
-	const char* m_stationID;
-	const char * m_initFile;
-	const char * m_wxFile;
-	const char * m_loadStateFile;
-	const char * m_saveStateFile;
-	const char * m_allOutputsFile;
-	const char * m_indexOutputFile;
-	const char * m_fuelMoisturesOutputsFile;
+	std::string m_stationID;
+	std::string m_initFile;
+	std::string m_wxFile;
+	std::string m_loadStateFile;
+	std::string m_saveStateFile;
+	std::string m_allOutputsFile;
+	std::string m_indexOutputFile;
+	std::string m_fuelMoisturesOutputsFile;
 	int m_outputInterval;//0 = hourly(each record), 1 = daily
 	int m_bUseStoredOutputs; //non-zero value causes NFDRS4_cli to bypass Nelson and GSI models
 	//--------
