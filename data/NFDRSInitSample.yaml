@@ -3,7 +3,7 @@
 # Note: tabs are not allowed as indentation, only spaces
 NFDRS4Init:
   latitude: 46.7 # site latitude
-  fuelModel: C # site fuel model, one of V, W, X, Y, Z or C for a custom fuel model
+  fuelModel: Y # site fuel model, one of V, W, X, Y, Z or C for a custom fuel model
   slopeClass: 1 # standard NFDRS Slope Class (1 = 0.25%, 2 = 26-40%, 3 = 41 - 55%, 4 = 56 - 75%, 5 = 76%+)
   avgAnnualPrecip: 13.4 # average annual precipitation (inches)
   isAnnuals: 0 # annuals flag, 1 = herbs are annuals, 0 = perennial
@@ -16,7 +16,7 @@ NFDRS4Init:
 
   gsiDefaults: #values for calculating standalone GSI
     gsiMax: 1
-    gisHerbGreenup: 0.5
+    gsiHerbGreenup: 0.5
     gsiTminMin: -2
     gsiTminMax: 5
     gsiVpdMin: 900
@@ -31,7 +31,7 @@ NFDRS4Init:
 
   herbLiveFuelMoisture: # herbaceous live fuel moisture settings
     gsiMax: 1
-    gisHerbGreenup: 0.5
+    gsiHerbGreenup: 0.5
     gsiTminMin: -2
     gsiTminMax: 5
     gsiVpdMin: 900
@@ -48,7 +48,7 @@ NFDRS4Init:
 
   woodyLiveFuelMoisture: # woody live fuel moisture settings
     gsiMax: 1
-    gisHerbGreenup: 0.5
+    gsiHerbGreenup: 0.5
     gsiTminMin: -2
     gsiTminMax: 5
     gsiVpdMin: 900

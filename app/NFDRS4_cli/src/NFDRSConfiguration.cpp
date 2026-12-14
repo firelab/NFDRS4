@@ -265,7 +265,7 @@ int NFDRSConfiguration::parseYAML(const char* cfgName)
 		return -1;
 	}
 	double GsiMax = GetNodeAsDouble(gsiNode, "gsiMax");
-	double gsiGreenup = GetNodeAsDouble(gsiNode, "gisHerbGreenup");
+	double gsiGreenup = GetNodeAsDouble(gsiNode, "gsiHerbGreenup");
 	double gsiTminMin = GetNodeAsDouble(gsiNode, "gsiTminMin");
 	double gsiTminMax = GetNodeAsDouble(gsiNode, "gsiTminMax");
 	double gsiVpdMin = GetNodeAsDouble(gsiNode, "gsiVpdMin");
@@ -285,7 +285,7 @@ int NFDRSConfiguration::parseYAML(const char* cfgName)
 		return -1;
 	}
 	double herbGsiMax = GetNodeAsDouble(herbNode, "gsiMax");
-	double gisHerbGreenup = GetNodeAsDouble(herbNode, "gisHerbGreenup");
+	double gsiHerbGreenup = GetNodeAsDouble(herbNode, "gsiHerbGreenup");
 	double herbTminMin = GetNodeAsDouble(herbNode, "gsiTminMin");
 	double herbTminMax = GetNodeAsDouble(herbNode, "gsiTminMax");
 	double herbgsiVpdMin = GetNodeAsDouble(herbNode, "gsiVpdMin");
@@ -307,7 +307,7 @@ int NFDRSConfiguration::parseYAML(const char* cfgName)
 		return -1;
 	}
 	double woody_GsiMax = GetNodeAsDouble(woodyNode, "gsiMax");
-	double woody_gisHerbGreenup = GetNodeAsDouble(woodyNode, "gisHerbGreenup");
+	double woody_gsiHerbGreenup = GetNodeAsDouble(woodyNode, "gsiHerbGreenup");
 	double woody_TminMin = GetNodeAsDouble(woodyNode, "gsiTminMin");
 	double woody_TminMax = GetNodeAsDouble(woodyNode, "gsiTminMax");
 	double woody_gsiVpdMin = GetNodeAsDouble(woodyNode, "gsiVpdMin");
