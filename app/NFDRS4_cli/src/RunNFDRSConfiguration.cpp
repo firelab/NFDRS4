@@ -3,8 +3,8 @@
 #include "config4cpp/Configuration.h"
 #include "config4cpp/SchemaValidator.h"
 #endif
-#include <stdio.h>
-#include <string.h>
+//#include <stdio.h>
+//#include <string.h>
 
 #ifdef USE_CONFIG4CPP
 using CONFIG4CPP_NAMESPACE::Configuration;
@@ -118,8 +118,8 @@ void RunNFDRSConfiguration::parse(
 
 #ifdef USE_RAPIDYAML
 #include <string>
-#include <ryml.hpp>
-#include <ryml_std.hpp>
+//#include <ryml.hpp>
+//#include <ryml_std.hpp>
 #include <c4/yml/file.hpp>
 #include "yaml_util.h"
 #include <iostream>
@@ -128,25 +128,47 @@ using namespace std;
 
 int RunNFDRSConfiguration::parseYAML(const char* configFile)
 {
+	static ryml::Callbacks callbacks = make_exception_callbacks(); // use default callback members
 	std::string contents = ryml::file_get_contents<std::string>(configFile);
 	ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(contents)); // immutable (csubstr) overload
+	tree.callbacks(callbacks);
 	ryml::NodeRef node = tree["NFDRS4_cli_init"];
-	if (node.invalid())
+	if (!node.valid() || !node.readable())
 	{
 		cout << "Expected \"NFDRS4_cli_init\" header node, yaml file is not a valid NFDRS4_cli_init yaml file" << endl;
 		return -1;
 	}
 
 	string initFile = GetNodeAsString(node, "NFDRS4InitFile");
+	if (initFile.length() <= 0)
+	{
+		cout << "Error, no 'NFDRS4InitFile' in " << configFile << endl;
+		return -1;
+	}
 	string wxFile = GetNodeAsString(node, "wxFile");
+	if (wxFile.length() <= 0)
+	{
+		cout << "Error, no 'wxFile' in " << configFile << endl;
+		return -1;
+	}
 	string loadFromStateFile = GetNodeAsString(node, "loadFromStateFile");
 	string saveToStateFile = GetNodeAsString(node, "saveToStateFile");
 	string allOutputsFile = GetNodeAsString(node, "allOutputsFile");
 	string indexOutputsFile = GetNodeAsString(node, "indexOutputFile");
 	string fuelMoisturesOutputFile = GetNodeAsString(node, "fuelMoisturesOutputFile");
 	int outputInterval = GetNodeAsInt(node, "outputInterval");
+	if (outputInterval < 0)
+		outputInterval = 0;
 	int useStoredOutputs = GetNodeAsInt(node, "useStoredOutputs");
+	if (useStoredOutputs < 0)
+		useStoredOutputs = 0;
 	string stnID = GetNodeAsString(node, "stationID");
+	if(stnID.length() <= 0)
+	{
+		cout << "Error, 'stationID' either missing or blank" << endl;
+		return -1;
+	}
+
 	m_stationID = stnID.c_str();
 	m_initFile = initFile.c_str();
 	m_wxFile = wxFile.c_str();

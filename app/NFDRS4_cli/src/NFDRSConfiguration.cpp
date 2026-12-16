@@ -237,10 +237,190 @@ void NFDRSConfiguration::saveAs(const char *fileName)
 
 using namespace std;
 
+int GetGSINodeVals(ryml::NodeRef& parentNode, const char *nodeName, CGSIParams& gsi)
+{
+	ryml::NodeRef gsiNode = parentNode[nodeName];
+	if (gsiNode.invalid())
+	{
+		cout << "Expected \"" << nodeName << "\" node, yaml file is not a valid NFDRS4Init yaml file" << endl;
+		return -1;
+	}
+	double GsiMax = GetNodeAsDouble(gsiNode, "gsiMax");
+	if (GsiMax < 0.0 || GsiMax > 1.0)
+	{
+		cout << nodeName << " gsiMax must be from 0.0 to 1.0" << endl;
+		return -1;
+	}
+	double gsiGreenup = GetNodeAsDouble(gsiNode, "gsiHerbGreenup");
+	if (gsiGreenup < 0.0 || gsiGreenup > 1.0)
+	{
+		cout << nodeName << " gsiGreenup must be from 0.0 to 1.0" << endl;
+		return -1;
+	}
+	double gsiTminMin = GetNodeAsDouble(gsiNode, "gsiTminMin");
+	if (gsiTminMin <= -999.0)
+	{
+		cout << nodeName << " gsiTminMin cannot be blank" << endl;
+		return -1;
+	}
+	double gsiTminMax = GetNodeAsDouble(gsiNode, "gsiTminMax");
+	if (gsiTminMax <= -999.0)
+	{
+		cout << nodeName << " gsiTminMax cannot be blank" << endl;
+		return -1;
+	}
+	double gsiVpdMin = GetNodeAsDouble(gsiNode, "gsiVpdMin");
+	if (gsiVpdMin <= 0.0)
+	{
+		cout << nodeName << " gsiVpdMin must be a positive value" << endl;
+		return -1;
+	}
+	double gsiVpdMax = GetNodeAsDouble(gsiNode, "gsiVpdMax");
+	if (gsiVpdMax <= 0.0 || gsiVpdMax < gsiVpdMin)
+	{
+		cout << nodeName << " gsiVpdMax must be a positive value and greater than gsiVpdMin" << endl;
+		return -1;
+	}
+	double gsiDayLenMin = GetNodeAsDouble(gsiNode, "gsiDayLenMin");
+	if (gsiDayLenMin < 0.0)
+	{
+		cout << nodeName << " gsiDayLenMin must be a positive value" << endl;
+		return -1;
+	}
+	double gsiDayLenMax = GetNodeAsDouble(gsiNode, "gsiDayLenMax");
+	if (gsiDayLenMax <= 0.0 || gsiDayLenMax < gsiDayLenMin)
+	{
+		cout << nodeName << " gsiDayLenMax must be a positive value and greater than gsiDayLenMin" << endl;
+		return -1;
+	}
+	int gsiUseVpdAvg = GetNodeAsInt(gsiNode, "gsiUseVpdAvg");
+	if (gsiUseVpdAvg < 0)
+		gsiUseVpdAvg = 0;
+	int gsiAveragingDays = GetNodeAsInt(gsiNode, "gsiAveragingDays");
+	if (gsiAveragingDays <= 0 || gsiAveragingDays > 365)
+	{
+		cout << nodeName << " gsiAveraging must be greater than 0 and less than 365" << endl;
+		return -1;
+	}
+	int gsiNumPrecipDays = GetNodeAsInt(gsiNode, "gsiNumPrecipDays");
+	if (gsiNumPrecipDays < 0)
+	{
+		cout << nodeName << " gsiNumPrecipDays must be a positive integer" << endl;
+		return -1;
+	}
+	double gsiRTPrecipMin = GetNodeAsDouble(gsiNode, "gsiRTPrecipMin");
+	if (gsiRTPrecipMin < 0.0)
+	{
+		cout << nodeName << " gsiRTPrecipMin must be a greater than 0.0" << endl;
+		return -1;
+	}
+	double gsiRTPrecipMax = GetNodeAsDouble(gsiNode, "gsiRTPrecipMax");
+	if (gsiRTPrecipMax <= 0.0 || gsiRTPrecipMax < gsiRTPrecipMin)
+	{
+		cout << nodeName << " gsiRTPrecipMax must be a positive value and greater than gsiDefaults gsiRTPrecipMin" << endl;
+		return -1;
+	}
+	double fmMin = 30.0, fmMax = 250.0;
+	if (strcmp(nodeName, "gsiDefaults") != 0)
+	{
+		fmMin = GetNodeAsDouble(gsiNode, "fuelMoistureMin");
+		if (fmMin <= 0.0)
+		{
+			cout << nodeName << " fuelMoistureMin must be a positive value" << endl;
+			return -1;
+		}
+		fmMax = GetNodeAsDouble(gsiNode, "fuelMoistureMax");
+		if (fmMax <= 0.0 || fmMax < fmMin)
+		{
+			cout << nodeName << " fuelMoistureMax must be a positive value, and greater than fuelMoistureMin" << endl;
+			return -1;
+		}
+	}
+	gsi.setGsiMax(GsiMax);
+	gsi.setGsiHerbGreenup(gsiGreenup);
+	gsi.setGsiTminMin(gsiTminMin);
+	gsi.setGsiTminMax(gsiTminMax);
+	gsi.setGsiVpdMin(gsiVpdMin);
+	gsi.setGsiVpdMax(gsiVpdMax);
+	gsi.setGsiDaylenMin(gsiDayLenMin);
+	gsi.setGsiDaylenMax(gsiDayLenMax);
+	gsi.setUseVpdAverage(gsiUseVpdAvg);
+	gsi.setGsiAveragingPeriod(gsiAveragingDays);
+	gsi.setNumPrecipDays(gsiNumPrecipDays);
+	gsi.setRunningTotalPrecipMin(gsiRTPrecipMin);
+	gsi.setRunningTotalPrecipMax(gsiRTPrecipMax);
+	gsi.setLiveFuelMoistureMin(fmMin);
+	gsi.setLiveFuelMoistureMax(fmMax);
+	return 0;
+}
+
+int GetDFMNodeVals(ryml::NodeRef& parentNode, const char* nodeName, CDeadFuelMoistureParams& dfm)
+{
+	ryml::NodeRef dfmNode = parentNode[nodeName];
+	if (dfmNode.invalid())
+	{
+		cout << "Expected \"" << nodeName << "\" node, yaml file is not a valid NFDRS4Init yaml file" << endl;
+		return -1;
+	}
+	double radius = GetNodeAsDouble(dfmNode, "radius");
+	if (radius <= 0.0)
+	{
+		cout << nodeName << " radius must be greater than 0.0" << endl;
+		return -1;
+	}
+	double adsorptionRate = GetNodeAsDouble(dfmNode, "adsorptionRate");
+	if (adsorptionRate <= 0.0)
+	{
+		cout << nodeName << " adsorptionRate must be greater than 0.0" << endl;
+		return -1;
+	}
+	double stickDensity = GetNodeAsDouble(dfmNode, "stickDensity");
+	if (stickDensity <= 0.0)
+	{
+		cout << nodeName << " stickDensity must be greater than 0.0" << endl;
+		return -1;
+	}
+	double maxLocalMoisture = GetNodeAsDouble(dfmNode, "maxLocalMoisture");
+	if (maxLocalMoisture < 0.02)
+	{
+		cout << nodeName << " maxLocalMoisture must be greater than or equal to 0.02" << endl;
+		return -1;
+	}
+	double desorptionRate = GetNodeAsDouble(dfmNode, "desorptionRate");
+	if (desorptionRate <= 0.0)
+	{
+		cout << nodeName << " desorptionRate must be greater than 0.0" << endl;
+		return -1;
+	}
+	int moistureSteps = GetNodeAsInt(dfmNode, "moistureSteps");
+	if (moistureSteps <= 0)
+	{
+		cout << nodeName << " moistureSteps must be greater than 0" << endl;
+		return -1;
+	}
+	int stickNodes = GetNodeAsInt(dfmNode, "stickNodes");
+	if (stickNodes <= 0)
+	{
+		cout << nodeName << " stickNodes must be greater than 0" << endl;
+		return -1;
+	}
+	dfm.setRadius(radius);
+	dfm.setAdsorptionRate(adsorptionRate);
+	dfm.setStickDensity(stickDensity);
+	dfm.setMaxLocalMoisture(maxLocalMoisture);
+	dfm.setDesortionRate(desorptionRate);
+	dfm.setMoistureSteps(moistureSteps);
+	dfm.setStickNodes(stickNodes);
+	return 0;
+}
+
 int NFDRSConfiguration::parseYAML(const char* cfgName)
 {
+	static ryml::Callbacks callbacks = make_exception_callbacks(); // use default callback members
+
 	std::string contents = ryml::file_get_contents<std::string>(cfgName);
 	ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(contents)); // immutable (csubstr) overload
+	tree.callbacks(callbacks);
 	ryml::NodeRef nfdrsInit = tree["NFDRS4Init"];
 	if (nfdrsInit.invalid())
 	{
@@ -248,171 +428,99 @@ int NFDRSConfiguration::parseYAML(const char* cfgName)
 		return -1;
 	}
 	double latitude = GetNodeAsDouble(nfdrsInit, "latitude");
+	if (latitude == -999)
+	{
+		cout << "latitude cannot be blank, must be between -90.0 and 90.0" << endl;
+		return -1;
+	}
 	char fmVal = GetNodeAsChar(nfdrsInit, "fuelModel");
+	if (fmVal != 'V' && fmVal != 'W' && fmVal != 'X' && fmVal != 'Y' && fmVal != 'Z' && fmVal != 'C')
+	{
+		cout << "fuelModel cannot be blank, must be between one of V, W, X, Y, Z or C" << endl;
+		return -1;
+	}
 	int slopeClass = GetNodeAsInt(nfdrsInit, "slopeClass");
+	if(slopeClass < 1 || slopeClass > 5)
+	{
+		cout << "slopeClass cannot be blank, must be from 1 to 5" << endl;
+		return -1;
+	}
 	double avgAnnualPrecip = GetNodeAsDouble(nfdrsInit, "avgAnnualPrecip");
+	if(avgAnnualPrecip <= 0.0)
+	{
+		cout << "avgAnnualPrecip cannot be blank, must be greater than zero" << endl;
+		return -1;
+	}
 	int isAnnuals = GetNodeAsInt(nfdrsInit, "isAnnuals");
+	if(isAnnuals < 0 || isAnnuals > 1)
+	{
+		cout << "isAnnuals cannot be blank, must be either 0 or 1" << endl;
+		return -1;
+	}
 	int kbdiThreshold = GetNodeAsInt(nfdrsInit, "kbdiThreshold");
+	if (kbdiThreshold < 0 || kbdiThreshold > 800)
+	{
+		cout << "kbdiThreshold cannot be blank, must be between 0 and 800" << endl;
+		return -1;
+	}
 	int startKBDI = GetNodeAsInt(nfdrsInit, "startKBDI");
+	if (startKBDI < 0 || startKBDI > 800)
+	{
+		cout << "startKBDI cannot be blank, must be between 0 and 800" << endl;
+		return -1;
+	}
 	int MXD = GetNodeAsInt(nfdrsInit, "MXD");
+	if (MXD < 0)
+		MXD = 0;
 	int obsHour = GetNodeAsInt(nfdrsInit, "obsHour");
+	if (obsHour < 0 || obsHour > 23)
+	{
+		cout << "obsHour must be an integer from 0 to 23" << endl;
+		return -1;
+	}
 	int timeZoneOffset = GetNodeAsInt(nfdrsInit, "timeZoneOffset");
+	if (timeZoneOffset < -23 || timeZoneOffset > 23)
+	{
+		cout << "timeZoneOffset must be an integer from -23 to 23" << endl;
+		return -1;
+	}
 	int maxSC = GetNodeAsInt(nfdrsInit, "maxSC");
-	ryml::NodeRef gsiNode = nfdrsInit["gsiDefaults"];
-	if (gsiNode.invalid())
-	{
-		cout << "Expected \"gsiDefaults\" node, yaml file is not a valid NFDRS4Init yaml file" << endl;
-		return -1;
-	}
-	double GsiMax = GetNodeAsDouble(gsiNode, "gsiMax");
-	double gsiGreenup = GetNodeAsDouble(gsiNode, "gsiHerbGreenup");
-	double gsiTminMin = GetNodeAsDouble(gsiNode, "gsiTminMin");
-	double gsiTminMax = GetNodeAsDouble(gsiNode, "gsiTminMax");
-	double gsiVpdMin = GetNodeAsDouble(gsiNode, "gsiVpdMin");
-	double gsiVpdMax = GetNodeAsDouble(gsiNode, "gsiVpdMax");
-	double gsiDayLenMin = GetNodeAsDouble(gsiNode, "gsiDayLenMin");
-	double gsiDayLenMax = GetNodeAsDouble(gsiNode, "gsiDayLenMax");
-	int gsiUseVpdAvg = GetNodeAsInt(gsiNode, "gsiUseVpdAvg");
-	int gsiAveragingDays = GetNodeAsInt(gsiNode, "gsiAveragingDays");
-	int gsiNumPrecipDays = GetNodeAsInt(gsiNode, "gsiNumPrecipDays");
-	double gsiRTPrecipMin = GetNodeAsDouble(gsiNode, "gsiRTPrecipMin");
-	double gsiRTPrecipMax = GetNodeAsDouble(gsiNode, "gsiRTPrecipMax");
+	if (maxSC < 0)
+		maxSC = 0;
 
-	ryml::NodeRef herbNode = nfdrsInit["herbLiveFuelMoisture"];
-	if (herbNode.invalid())
-	{
-		cout << "Expected \"herbLiveFuelMoisture\" node, yaml file is not a valid NFDRSInit yaml file" << endl;
-		return -1;
-	}
-	double herbGsiMax = GetNodeAsDouble(herbNode, "gsiMax");
-	double gsiHerbGreenup = GetNodeAsDouble(herbNode, "gsiHerbGreenup");
-	double herbTminMin = GetNodeAsDouble(herbNode, "gsiTminMin");
-	double herbTminMax = GetNodeAsDouble(herbNode, "gsiTminMax");
-	double herbgsiVpdMin = GetNodeAsDouble(herbNode, "gsiVpdMin");
-	double herbgsiVpdMax = GetNodeAsDouble(herbNode, "gsiVpdMax");
-	double herbgsiDayLenMin = GetNodeAsDouble(herbNode, "gsiDayLenMin");
-	double herbgsiDayLenMax = GetNodeAsDouble(herbNode, "gsiDayLenMax");
-	int herbgsiUseVpdAvg = GetNodeAsInt(herbNode, "gsiUseVpdAvg");
-	int herbgsiAveragingDays = GetNodeAsInt(herbNode, "gsiAveragingDays");
-	int herbgsiNumPrecipDays = GetNodeAsInt(herbNode, "gsiNumPrecipDays");
-	double herbgsiRTPrecipMin = GetNodeAsDouble(herbNode, "gsiRTPrecipMin");
-	double herbgsiRTPrecipMax = GetNodeAsDouble(herbNode, "gsiRTPrecipMax");
-	double herbfuelMoistureMin = GetNodeAsDouble(herbNode, "fuelMoistureMin");
-	double herbfuelMoistureMax = GetNodeAsDouble(herbNode, "fuelMoistureMax");
+	//live fuel moistures and GSI
+	CGSIParams gsiParams, herbParams, woodyParams;;
+	int set = GetGSINodeVals(nfdrsInit, "gsiDefaults", gsiParams);
+	if (set != 0)
+		return set;
+	set = GetGSINodeVals(nfdrsInit, "herbLiveFuelMoisture", herbParams);
+	if (set != 0)
+		return set;
+	set = GetGSINodeVals(nfdrsInit, "woodyLiveFuelMoisture", woodyParams);
+	if (set != 0)
+		return set;
+	m_nfdrsParams.setGsiParams(gsiParams);
+	m_nfdrsParams.setHerbParams(herbParams);
+	m_nfdrsParams.setWoodyParams(woodyParams);
 
-	ryml::NodeRef woodyNode = nfdrsInit["woodyLiveFuelMoisture"];
-	if (woodyNode.invalid())
-	{
-		cout << "Expected \"woodyLiveFuelMoisture\" node, yaml file is not a valid NFDRSInit yaml file" << endl;
-		return -1;
-	}
-	double woody_GsiMax = GetNodeAsDouble(woodyNode, "gsiMax");
-	double woody_gsiHerbGreenup = GetNodeAsDouble(woodyNode, "gsiHerbGreenup");
-	double woody_TminMin = GetNodeAsDouble(woodyNode, "gsiTminMin");
-	double woody_TminMax = GetNodeAsDouble(woodyNode, "gsiTminMax");
-	double woody_gsiVpdMin = GetNodeAsDouble(woodyNode, "gsiVpdMin");
-	double woody_gsiVpdMax = GetNodeAsDouble(woodyNode, "gsiVpdMax");
-	double woody_gsiDayLenMin = GetNodeAsDouble(woodyNode, "gsiDayLenMin");
-	double woody_gsiDayLenMax = GetNodeAsDouble(woodyNode, "gsiDayLenMax");
-	int woody_gsiUseVpdAvg = GetNodeAsInt(woodyNode, "gsiUseVpdAvg");
-	int woody_gsiAveragingDays = GetNodeAsInt(woodyNode, "gsiAveragingDays");
-	int woody_gsiNumPrecipDays = GetNodeAsInt(woodyNode, "gsiNumPrecipDays");
-	double woody_siRTPrecipMin = GetNodeAsDouble(woodyNode, "gsiRTPrecipMin");
-	double woody_gsiRTPrecipMax = GetNodeAsDouble(woodyNode, "gsiRTPrecipMax");
-	double woody_fuelMoistureMin = GetNodeAsDouble(woodyNode, "fuelMoistureMin");
-	double woody_fuelMoistureMax = GetNodeAsDouble(woodyNode, "fuelMoistureMax");
 
 	//dead fuel moistures
-	ryml::NodeRef fmNode = nfdrsInit["oneHourDeadFuelMoisture"];
-	if (fmNode.invalid())
-	{
-		cout << "Expected \"oneHourDeadFuelMoisture\" node, yaml file is not a valid NFDRSInit yaml file" << endl;
-		return -1;
-	}
-	double radius = GetNodeAsDouble(fmNode, "radius");
-	double adsorptionRate = GetNodeAsDouble(fmNode, "adsorptionRate");
-	double stickDensity = GetNodeAsDouble(fmNode, "stickDensity");
-	double maxLocalMoisture = GetNodeAsDouble(fmNode, "maxLocalMoisture");
-	double desorptionRate = GetNodeAsDouble(fmNode, "desorptionRate");
-	int moistureSteps = GetNodeAsInt(fmNode, "moistureSteps");
-	int stickNodes = GetNodeAsInt(fmNode, "stickNodes");
-	CDeadFuelMoistureParams oneHourParams;
-	oneHourParams.setRadius(radius);
-	oneHourParams.setAdsorptionRate(adsorptionRate);
-	oneHourParams.setStickDensity(stickDensity);
-	oneHourParams.setMaxLocalMoisture(maxLocalMoisture);
-	oneHourParams.setDesortionRate(desorptionRate);
-	oneHourParams.setMoistureSteps(moistureSteps);
-	oneHourParams.setStickNodes(stickNodes);
+	CDeadFuelMoistureParams oneHourParams, tenHourParams, hundredHourParams, thousandHourParams;
+	set = GetDFMNodeVals(nfdrsInit, "oneHourDeadFuelMoisture", oneHourParams);
+	if (set != 0)
+		return set;
+	set = GetDFMNodeVals(nfdrsInit, "tenHourDeadFuelMoisture", tenHourParams);
+	if (set != 0)
+		return set;
+	set = GetDFMNodeVals(nfdrsInit, "hundredHourDeadFuelMoisture", hundredHourParams);
+	if (set != 0)
+		return set;
+	set = GetDFMNodeVals(nfdrsInit, "thousandHourDeadFuelMoisture", thousandHourParams);
+	if (set != 0)
+		return set;
 	m_nfdrsParams.set1HourParams(oneHourParams);
-
-	fmNode = nfdrsInit["tenHourDeadFuelMoisture"];
-	if (fmNode.invalid())
-	{
-		cout << "Expected \"tenHourDeadFuelMoisture\" node, yaml file is not a valid NFDRSInit yaml file" << endl;
-		return -1;
-	}
-	radius = GetNodeAsDouble(fmNode, "radius");
-	adsorptionRate = GetNodeAsDouble(fmNode, "adsorptionRate");
-	stickDensity = GetNodeAsDouble(fmNode, "stickDensity");
-	maxLocalMoisture = GetNodeAsDouble(fmNode, "maxLocalMoisture");
-	desorptionRate = GetNodeAsDouble(fmNode, "desorptionRate");
-	moistureSteps = GetNodeAsInt(fmNode, "moistureSteps");
-	stickNodes = GetNodeAsInt(fmNode, "stickNodes");
-	CDeadFuelMoistureParams tenHourParams;
-	tenHourParams.setRadius(radius);
-	tenHourParams.setAdsorptionRate(adsorptionRate);
-	tenHourParams.setStickDensity(stickDensity);
-	tenHourParams.setMaxLocalMoisture(maxLocalMoisture);
-	tenHourParams.setDesortionRate(desorptionRate);
-	tenHourParams.setMoistureSteps(moistureSteps);
-	tenHourParams.setStickNodes(stickNodes);
 	m_nfdrsParams.set10HourParams(tenHourParams);
-
-	fmNode = nfdrsInit["hundredHourDeadFuelMoisture"];
-	if (fmNode.invalid())
-	{
-		cout << "Expected \"hundredHourDeadFuelMoisture\" node, yaml file is not a valid NFDRSInit yaml file" << endl;
-		return -1;
-	}
-	radius = GetNodeAsDouble(fmNode, "radius");
-	adsorptionRate = GetNodeAsDouble(fmNode, "adsorptionRate");
-	stickDensity = GetNodeAsDouble(fmNode, "stickDensity");
-	maxLocalMoisture = GetNodeAsDouble(fmNode, "maxLocalMoisture");
-	desorptionRate = GetNodeAsDouble(fmNode, "desorptionRate");
-	moistureSteps = GetNodeAsInt(fmNode, "moistureSteps");
-	stickNodes = GetNodeAsInt(fmNode, "stickNodes");
-	CDeadFuelMoistureParams hundredHourParams;
-	hundredHourParams.setRadius(radius);
-	hundredHourParams.setAdsorptionRate(adsorptionRate);
-	hundredHourParams.setStickDensity(stickDensity);
-	hundredHourParams.setMaxLocalMoisture(maxLocalMoisture);
-	hundredHourParams.setDesortionRate(desorptionRate);
-	hundredHourParams.setMoistureSteps(moistureSteps);
-	hundredHourParams.setStickNodes(stickNodes);
 	m_nfdrsParams.set100HourParams(hundredHourParams);
-
-	fmNode = nfdrsInit["thousandHourDeadFuelMoisture"];
-	if (fmNode.invalid())
-	{
-		cout << "Expected \"thousandHourDeadFuelMoisture\" node, yaml file is not a valid NFDRSInit yaml file" << endl;
-		return -1;
-	}
-	radius = GetNodeAsDouble(fmNode, "radius");
-	adsorptionRate = GetNodeAsDouble(fmNode, "adsorptionRate");
-	stickDensity = GetNodeAsDouble(fmNode, "stickDensity");
-	maxLocalMoisture = GetNodeAsDouble(fmNode, "maxLocalMoisture");
-	desorptionRate = GetNodeAsDouble(fmNode, "desorptionRate");
-	moistureSteps = GetNodeAsInt(fmNode, "moistureSteps");
-	stickNodes = GetNodeAsInt(fmNode, "stickNodes");
-	CDeadFuelMoistureParams thousandHourParams;
-	thousandHourParams.setRadius(radius);
-	thousandHourParams.setAdsorptionRate(adsorptionRate);
-	thousandHourParams.setStickDensity(stickDensity);
-	thousandHourParams.setMaxLocalMoisture(maxLocalMoisture);
-	thousandHourParams.setDesortionRate(desorptionRate);
-	thousandHourParams.setMoistureSteps(moistureSteps);
-	thousandHourParams.setStickNodes(stickNodes);
 	m_nfdrsParams.set1000HourParams(thousandHourParams);
 
 	if (fmVal == 'C')
@@ -479,55 +587,6 @@ int NFDRSConfiguration::parseYAML(const char* cfgName)
 	m_nfdrsParams.setObsHour(obsHour);
 	m_nfdrsParams.setTimeZoneOffsetHours(timeZoneOffset);
 	m_nfdrsParams.setMaxSC(maxSC);
-	CGSIParams gsi;
-	gsi.setGsiMax(GsiMax);
-	gsi.setGsiHerbGreenup(gsiGreenup);
-	gsi.setGsiTminMin(gsiTminMin);
-	gsi.setGsiTminMax(gsiTminMax);
-	gsi.setGsiVpdMin(gsiVpdMin);
-	gsi.setGsiVpdMax(gsiVpdMax);
-	gsi.setGsiDaylenMin(gsiDayLenMin);
-	gsi.setGsiDaylenMax(gsiDayLenMax);
-	gsi.setUseVpdAverage(gsiUseVpdAvg);
-	gsi.setGsiAveragingPeriod(gsiAveragingDays);
-	gsi.setNumPrecipDays(gsiNumPrecipDays);
-	gsi.setRunningTotalPrecipMin(gsiRTPrecipMin);
-	gsi.setRunningTotalPrecipMax(gsiRTPrecipMax);
-	m_nfdrsParams.setGsiParams(gsi);
-	CGSIParams herb;
-	herb.setGsiMax(herbGsiMax);
-	herb.setGsiHerbGreenup(gisHerbGreenup);
-	herb.setGsiTminMin(herbTminMin);
-	herb.setGsiTminMax(herbTminMax);
-	herb.setGsiVpdMin(herbgsiVpdMin);
-	herb.setGsiVpdMax(herbgsiVpdMax);
-	herb.setGsiDaylenMin(herbgsiDayLenMin);
-	herb.setGsiDaylenMax(herbgsiDayLenMax);
-	herb.setUseVpdAverage(herbgsiUseVpdAvg);
-	herb.setGsiAveragingPeriod(herbgsiAveragingDays);
-	herb.setNumPrecipDays(herbgsiNumPrecipDays);
-	herb.setRunningTotalPrecipMin(herbgsiRTPrecipMin);
-	herb.setRunningTotalPrecipMax(herbgsiRTPrecipMax);
-	herb.setLiveFuelMoistureMin(herbfuelMoistureMin);
-	herb.setLiveFuelMoistureMax(herbfuelMoistureMax);
-	m_nfdrsParams.setHerbParams(herb);
-	CGSIParams woody;
-	woody.setGsiMax(woody_GsiMax);
-	woody.setGsiHerbGreenup(woody_gisHerbGreenup);
-	woody.setGsiTminMin(woody_TminMin);
-	woody.setGsiTminMax(woody_TminMax);
-	woody.setGsiVpdMin(woody_gsiVpdMin);
-	woody.setGsiVpdMax(woody_gsiVpdMax);
-	woody.setGsiDaylenMin(woody_gsiDayLenMin);
-	woody.setGsiDaylenMax(woody_gsiDayLenMax);
-	woody.setUseVpdAverage(woody_gsiUseVpdAvg);
-	woody.setGsiAveragingPeriod(woody_gsiAveragingDays);
-	woody.setNumPrecipDays(woody_gsiNumPrecipDays);
-	woody.setRunningTotalPrecipMin(woody_siRTPrecipMin);
-	woody.setRunningTotalPrecipMax(woody_gsiRTPrecipMax);
-	woody.setLiveFuelMoistureMin(woody_fuelMoistureMin);
-	woody.setLiveFuelMoistureMax(woody_fuelMoistureMax);
-	m_nfdrsParams.setWoodyParams(woody);
 
 	return 0;
 }

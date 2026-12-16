@@ -71,7 +71,9 @@ int main(int argc, char* argv[])
 	}
 #endif
 #ifdef USE_RAPIDYAML
-	cfg->parseYAML(argv[1]);
+	int yamlLoad = cfg->parseYAML(argv[1]);
+	if (yamlLoad != 0)
+		return yamlLoad;
 #endif
 	nfdrsInitFileName = cfg->getInitFile();
 	wxFileName = cfg->getWxFile();
@@ -123,7 +125,9 @@ int main(int argc, char* argv[])
 		}
 #endif
 #ifdef USE_RAPIDYAML
-		nfdrsCfg->parseYAML(nfdrsInitFileName.c_str());
+		int parse = nfdrsCfg->parseYAML(nfdrsInitFileName.c_str());
+		if (parse < 0)
+			return -4;
 		params = nfdrsCfg->getNFDRSParams();
 #endif
 	}
